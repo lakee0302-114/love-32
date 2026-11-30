@@ -72,16 +72,20 @@ jobs:
       - name: Create GitHub Release with Direct Download APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.9
-          name: "Love32 Ultra Android APK v1.0.9 (Back Button Fix & Auto-Update)"
+          tag_name: v1.0.10
+          name: "Love32 Ultra Android APK v1.0.10 (Back Button, Real Battery & Stable Partner Code)"
           body: |
-            🚀 Official Android APK Release v1.0.9 for Love32 Ultra!
-
-            ### ✨ What's New in v1.0.9:
-            - ↩️ **Android Back Button**: Goes back to Home first, then minimizes instead of closing the app.
-            - 🔄 **Auto-Update Prompt**: Detects newer web builds and offers a one-tap reload.
-
-            ### ✨ Previous (v1.0.8):
+            🚀 Official Android APK Release v1.0.10 for Love32 Ultra!
+            
+            ### ✨ What's New in v1.0.10:
+            - ↩️ **Android Back Button**: Closes open popups first, then goes to Home. Double back on Home to exit.
+            - 🔄 **Auto-Update**: Detects newer builds and updates automatically.
+            - 🔋 **Real Battery Level** on Android.
+            - 💖 **Stable Partner Code**: Same code for each account after logout and login.
+            - 🗺️ Fixed the gap under the bottom card on the Home map.
+            - 🔐 Permission requests on startup (location, camera, microphone, notifications).
+            
+            ### ✨ Previous (v1.0.9):
             - 🔗 **Seamless Real-Time Partner Code Pairing**: Added auto-normalization for codes (supports `LOVE-4634`, `love4634`, or simply `4634`).
             - 🛡️ **Non-Destructive Firebase State Merging**: Preserves both partners' profiles, battery, and live GPS coordinates when pairing.
             - 💖 **Dual-Mode Partner Code Modal**: View and copy your code OR enter your partner's code directly to pair instantly.

@@ -1,6 +1,6 @@
 // Real-Time Cloud Auto-Update Engine for Love32 Ultra
-export const CURRENT_APP_VERSION = '1.0.9';
-export const CURRENT_BUILD_NUMBER = 109;
+export const CURRENT_APP_VERSION = '1.0.10';
+export const CURRENT_BUILD_NUMBER = 110;
 
 let updateCheckInterval = null;
 

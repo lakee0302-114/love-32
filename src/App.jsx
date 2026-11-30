@@ -82,6 +82,23 @@ export default function App() {
   // Modal Dialog States
   const [showSettingsModal, setShowSettingsModal] = useState(false);
 
+
+  // Ask for app permissions (location, camera, mic, notifications) on launch, native app only
+  useEffect(() => {
+    requestAppPermissions();
+  }, []);
+  const [showPremiumModal, setShowPremiumModal] = useState(false);
+  const [showPhoneStatusModal, setShowPhoneStatusModal] = useState(false);
+  const [showAnniversaryModal, setShowAnniversaryModal] = useState(false);
+  const [showScreenShareModal, setShowScreenShareModal] = useState(false);
+  const [incomingScreenShareOffer, setIncomingScreenShareOffer] = useState(null);
+  const [incomingScreenShareAnswer, setIncomingScreenShareAnswer] = useState(null);
+  const [incomingScreenShareIce, setIncomingScreenShareIce] = useState(null);
+  const [isPartnerScreenSharing, setIsPartnerScreenSharing] = useState(false);
+
+  // Couple Remote Control States
+  const [showRemoteControlModal, setShowRemoteControlModal] = useState(false);
+
   // Android hardware back button: close the top-most open modal first, then go back to Home tab.
   // On Home, the first back shows a hint and a second back within 2 seconds exits the app.
   useEffect(() => {
@@ -125,22 +142,6 @@ export default function App() {
       if (listener) listener.remove();
     };
   }, [activeTab, showSettingsModal, showRemoteControlModal, showScreenShareModal, showPremiumModal, showPhoneStatusModal, showAnniversaryModal, activeScreenBomb]);
-
-  // Ask for app permissions (location, camera, mic, notifications) on launch, native app only
-  useEffect(() => {
-    requestAppPermissions();
-  }, []);
-  const [showPremiumModal, setShowPremiumModal] = useState(false);
-  const [showPhoneStatusModal, setShowPhoneStatusModal] = useState(false);
-  const [showAnniversaryModal, setShowAnniversaryModal] = useState(false);
-  const [showScreenShareModal, setShowScreenShareModal] = useState(false);
-  const [incomingScreenShareOffer, setIncomingScreenShareOffer] = useState(null);
-  const [incomingScreenShareAnswer, setIncomingScreenShareAnswer] = useState(null);
-  const [incomingScreenShareIce, setIncomingScreenShareIce] = useState(null);
-  const [isPartnerScreenSharing, setIsPartnerScreenSharing] = useState(false);
-
-  // Couple Remote Control States
-  const [showRemoteControlModal, setShowRemoteControlModal] = useState(false);
   const [incomingSiren, setIncomingSiren] = useState(null); // { senderName, timestamp }
   const [incomingFlash, setIncomingFlash] = useState(false);
   const [incomingBedtimeLock, setIncomingBedtimeLock] = useState(null); // { senderName, message, type }

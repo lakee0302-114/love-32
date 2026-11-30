@@ -17,9 +17,32 @@ export function calculateDistanceKm(lat1, lon1, lat2, lon2) {
   return Math.round(dist * 10) / 10;
 }
 
+import { Capacitor } from '@capacitor/core';
+import { Device } from '@capacitor/device';
+
 // 1. Phone Battery Status Monitoring (Supported on Android Chrome/Edge/Samsung Internet)
 export function monitorPhoneBattery(onChange) {
   if (typeof navigator === 'undefined') return () => {};
+
+  // Native Android app: the WebView does not expose navigator.getBattery, so read the real level via Capacitor
+  if (Capacitor.isNativePlatform()) {
+    let stopped = false;
+    const readNative = async () => {
+      try {
+        const info = await Device.getBatteryInfo();
+        if (stopped || typeof info.batteryLevel !== 'number' || info.batteryLevel < 0) return;
+        onChange({ battery: Math.round(info.batteryLevel * 100), isCharging: Boolean(info.isCharging) });
+      } catch (e) {
+        console.debug('[Battery] native read failed', e);
+      }
+    };
+    readNative();
+    const timer = setInterval(readNative, 30000);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+    };
+  }
 
   let batteryRef = null;
 

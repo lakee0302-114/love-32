@@ -19,6 +19,7 @@ import LiveScreenShareModal from './components/LiveScreenShareModal';
 import RemoteControlModal from './components/RemoteControlModal';
 import { BellRing, Moon, BookOpen, VolumeX, Zap } from 'lucide-react';
 import { App as CapacitorApp } from '@capacitor/app';
+import { startAutoUpdateWatcher, applyUpdateNow } from './utils/autoUpdater';
 
 import {
   initialCoupleState,
@@ -31,7 +32,7 @@ import { cloudSync } from './utils/cloudSync';
 import { firebaseSync, getSavedRoomCode, saveRoomCode, normalizePartnerCode, fetchRoomStateFromFirebase } from './utils/firebase';
 import { monitorPhoneBattery, monitorLiveLocationAndSpeed, calculateDistanceKm } from './utils/deviceSensors';
 import { soundManager } from './utils/audio';
-import { CURRENT_APP_VERSION, startAutoUpdateWatcher, applyUpdateNow } from './utils/autoUpdater';
+import { CURRENT_APP_VERSION } from './utils/autoUpdater';
 import confetti from 'canvas-confetti';
 
 const AUTH_STORAGE_KEY = 'love8_user_auth_session';
@@ -75,6 +76,19 @@ export default function App() {
       if (listener) listener.remove();
     };
   }, [activeTab]);
+
+  // Auto-update: poll /version.json and ask the user to reload when a newer build is deployed
+  useEffect(() => {
+    let promptedVersion = null;
+    const stop = startAutoUpdateWatcher((data) => {
+      if (!data?.version || data.version === promptedVersion) return;
+      promptedVersion = data.version;
+      if (window.confirm(`🆕 Love32 Ultra v${data.version} ready! Update karanna da?`)) {
+        applyUpdateNow();
+      }
+    });
+    return stop;
+  }, []);
 
   // Theme & Appearance Settings (5 Luxury Romantic Themes: midnight, sakura, cosmic, sunset, light)
   const [theme, setTheme] = useState(() => {

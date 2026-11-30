@@ -82,20 +82,38 @@ export default function App() {
   // Modal Dialog States
   const [showSettingsModal, setShowSettingsModal] = useState(false);
 
-  // Android hardware back button: close Settings first, then go back to Home tab, and only minimize from Home
+  // Android hardware back button: close the top-most open modal first, then go back to Home tab.
+  // On Home, the first back shows a hint and a second back within 2 seconds exits the app.
   useEffect(() => {
     let listener = null;
     let cancelled = false;
+    let lastBackPress = 0;
+    const openLayers = [
+      [showSettingsModal, () => setShowSettingsModal(false)],
+      [showRemoteControlModal, () => setShowRemoteControlModal(false)],
+      [showScreenShareModal, () => setShowScreenShareModal(false)],
+      [showPremiumModal, () => setShowPremiumModal(false)],
+      [showPhoneStatusModal, () => setShowPhoneStatusModal(false)],
+      [showAnniversaryModal, () => setShowAnniversaryModal(false)],
+      [Boolean(activeScreenBomb), () => setActiveScreenBomb(null)],
+    ];
     CapacitorApp.addListener('backButton', () => {
-      if (showSettingsModal) {
-        setShowSettingsModal(false);
+      const openLayer = openLayers.find(([isOpen]) => isOpen);
+      if (openLayer) {
+        openLayer[1]();
         return;
       }
       if (activeTab !== 'home') {
         setActiveTab('home');
         return;
       }
-      CapacitorApp.minimizeApp();
+      const now = Date.now();
+      if (now - lastBackPress < 2000) {
+        CapacitorApp.exitApp();
+        return;
+      }
+      lastBackPress = now;
+      showToast('Press back again to exit');
     })
       .then((l) => {
         if (cancelled) l.remove();
@@ -106,7 +124,7 @@ export default function App() {
       cancelled = true;
       if (listener) listener.remove();
     };
-  }, [activeTab, showSettingsModal]);
+  }, [activeTab, showSettingsModal, showRemoteControlModal, showScreenShareModal, showPremiumModal, showPhoneStatusModal, showAnniversaryModal, activeScreenBomb]);
 
   // Ask for app permissions (location, camera, mic, notifications) on launch, native app only
   useEffect(() => {

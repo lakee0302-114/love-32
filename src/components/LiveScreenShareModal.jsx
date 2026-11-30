@@ -56,6 +56,14 @@ export default function LiveScreenShareModal({
   const localPreviewRef = useRef(null);
   const durationTimerRef = useRef(null);
 
+  // The preview <video> only exists after the presenter view renders, so attach the camera stream once it is mounted
+  useEffect(() => {
+    if (mode === 'presenter' && localPreviewRef.current && webrtcService.localStream) {
+      localPreviewRef.current.srcObject = webrtcService.localStream;
+      localPreviewRef.current.play?.().catch(() => {});
+    }
+  }, [mode]);
+
   // Handle incoming remote pointer clicks from partner
   useEffect(() => {
     if (incomingPointer && incomingPointer.x != null && incomingPointer.y != null) {

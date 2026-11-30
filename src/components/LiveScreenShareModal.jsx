@@ -117,12 +117,19 @@ export default function LiveScreenShareModal({
       const actualMode = chosenSource === 'screen' ? 'screen' : (chosenSource === 'paperCam' || chosenSource === 'faceCam') ? 'camera' : 'auto';
 
       // 1. Prompt browser/OS for screen or camera capture permission
-      const stream = await webrtcService.startScreenCapture({
-        withAudio: true,
-        withMic,
-        mode: actualMode,
-        cameraFacing,
-      });
+      // If the camera/mic permission popup never opens, the request just hangs. Stop waiting after 15 seconds.
+      const captureTimeout = new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('CAPTURE_TIMEOUT')), 15000)
+      );
+      const stream = await Promise.race([
+        webrtcService.startScreenCapture({
+          withAudio: true,
+          withMic,
+          mode: actualMode,
+          cameraFacing,
+        }),
+        captureTimeout,
+      ]);
 
       setMode('presenter');
       soundManager.playSuccess();
@@ -168,7 +175,9 @@ export default function LiveScreenShareModal({
         );
       }
     } catch (err) {
-      if (err.name === 'NotAllowedError' || err.message?.includes('Permission denied')) {
+      if (err.message === 'CAPTURE_TIMEOUT') {
+        setErrorMsg('Camera permission popup did not open. Go to phone Settings > Apps > Love32 Ultra > Permissions and allow Camera and Microphone, then try again.');
+      } else if (err.name === 'NotAllowedError' || err.message?.includes('Permission denied')) {
         setErrorMsg('Camera or Screen permission was declined. Please allow Camera/Mic in phone settings.');
       } else {
         setErrorMsg(err.message || 'Could not start live stream.');

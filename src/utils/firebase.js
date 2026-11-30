@@ -1,6 +1,6 @@
 // Official Google Firebase Realtime Database Integration for Love8 Ultra / Love32
 import { initializeApp, getApps, getApp } from 'firebase/app';
-import { getDatabase, ref, set, update, onValue, off, get } from 'firebase/database';
+import { getDatabase, ref, set, update, onValue, off, get, push, query, limitToLast, orderByChild, endAt, remove, onChildAdded } from 'firebase/database';
 
 const FIREBASE_CONFIG_STORAGE_KEY = 'love8_firebase_official_config';
 const FIREBASE_ROOM_STORAGE_KEY = 'love8_firebase_room_code';
@@ -293,20 +293,25 @@ class FirebaseSyncService {
     if (!firebaseDb) return () => {};
 
     try {
-      this.eventRef = ref(firebaseDb, `couples/${this.roomCode}/latestEvent`);
-      const unsubscribe = onValue(this.eventRef, (snapshot) => {
-        if (snapshot.exists()) {
-          const event = snapshot.val();
-          if (event && event.timestamp && Date.now() - event.timestamp < 15000) {
-            onEvent(event);
-          }
+      // Read every event from the queue (not just the latest one), so events sent in quick succession
+      // (e.g. screen share offer + ICE candidates) are not overwritten before the partner receives them.
+      const eventsRef = ref(firebaseDb, `couples/${this.roomCode}/events`);
+      const seenKeys = new Set();
+      const unsubscribe = onChildAdded(query(eventsRef, orderByChild('timestamp'), limitToLast(30)), (snapshot) => {
+        if (seenKeys.has(snapshot.key)) return;
+        seenKeys.add(snapshot.key);
+        if (seenKeys.size > 500) {
+          seenKeys.clear();
+          seenKeys.add(snapshot.key);
+        }
+        const event = snapshot.val();
+        if (event && event.timestamp && Date.now() - event.timestamp < 15000) {
+          onEvent(event);
         }
       });
 
       return () => {
-        if (this.eventRef) {
-          off(this.eventRef);
-        }
+        if (typeof unsubscribe === 'function') unsubscribe();
       };
     } catch (e) {
       return () => {};
@@ -372,7 +377,7 @@ class FirebaseSyncService {
       });
     } catch (err) {}
 
-    // 2. Firebase SDK
+    // 2. Firebase SDK: keep latest event, and append to the events queue
     if (!firebaseDb) this.init();
     if (firebaseDb) {
       try {
@@ -380,6 +385,24 @@ class FirebaseSyncService {
         await set(eventRef, eventObj);
       } catch (err) {
         console.warn('[Firebase SDK] PushEvent warning:', err.message);
+      }
+
+      try {
+        const queueRef = ref(firebaseDb, `couples/${room}/events`);
+        await push(queueRef, eventObj);
+
+        // Clean up old queue entries so the list does not grow forever
+        const cutoff = Date.now() - 60000;
+        const old = await get(query(queueRef, orderByChild('timestamp'), endAt(cutoff), limitToLast(50)));
+        if (old.exists()) {
+          const removals = [];
+          old.forEach((child) => {
+            removals.push(remove(child.ref));
+          });
+          await Promise.all(removals);
+        }
+      } catch (err) {
+        console.warn('[Firebase SDK] Event queue warning:', err.message);
       }
     }
   }

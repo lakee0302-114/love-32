@@ -6,7 +6,10 @@
       "$roomCode": {
         ".read": true,
         ".write": true,
-        ".indexOn": ["timestamp"]
+        ".indexOn": ["timestamp"],
+        "events": {
+          ".indexOn": ["timestamp"]
+        }
       }
     },
     "accounts": {

@@ -20,6 +20,7 @@ import RemoteControlModal from './components/RemoteControlModal';
 import { BellRing, Moon, BookOpen, VolumeX, Zap } from 'lucide-react';
 import { App as CapacitorApp } from '@capacitor/app';
 import { startAutoUpdateWatcher, applyUpdateNow } from './utils/autoUpdater';
+import { requestAppPermissions } from './utils/permissions';
 
 import {
   initialCoupleState,
@@ -55,37 +56,14 @@ export default function App() {
   const [quickToast, setQuickToast] = useState(null);
   const [roomCode, setRoomCode] = useState(() => session?.partnerCode || getSavedRoomCode());
 
-  // Android hardware back button: go back to Home tab first, and only minimize the app from Home
-  useEffect(() => {
-    let listener = null;
-    let cancelled = false;
-    CapacitorApp.addListener('backButton', () => {
-      if (activeTab !== 'home') {
-        setActiveTab('home');
-        return;
-      }
-      CapacitorApp.minimizeApp();
-    })
-      .then((l) => {
-        if (cancelled) l.remove();
-        else listener = l;
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-      if (listener) listener.remove();
-    };
-  }, [activeTab]);
-
   // Auto-update: poll /version.json and ask the user to reload when a newer build is deployed
   useEffect(() => {
     let promptedVersion = null;
     const stop = startAutoUpdateWatcher((data) => {
       if (!data?.version || data.version === promptedVersion) return;
       promptedVersion = data.version;
-      if (window.confirm(`🆕 Love32 Ultra v${data.version} ready! Update karanna da?`)) {
-        applyUpdateNow();
-      }
+      showToast(`🆕 Love32 Ultra v${data.version} found, updating now...`);
+      setTimeout(() => applyUpdateNow(), 3000);
     });
     return stop;
   }, []);
@@ -103,6 +81,37 @@ export default function App() {
 
   // Modal Dialog States
   const [showSettingsModal, setShowSettingsModal] = useState(false);
+
+  // Android hardware back button: close Settings first, then go back to Home tab, and only minimize from Home
+  useEffect(() => {
+    let listener = null;
+    let cancelled = false;
+    CapacitorApp.addListener('backButton', () => {
+      if (showSettingsModal) {
+        setShowSettingsModal(false);
+        return;
+      }
+      if (activeTab !== 'home') {
+        setActiveTab('home');
+        return;
+      }
+      CapacitorApp.minimizeApp();
+    })
+      .then((l) => {
+        if (cancelled) l.remove();
+        else listener = l;
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+      if (listener) listener.remove();
+    };
+  }, [activeTab, showSettingsModal]);
+
+  // Ask for app permissions (location, camera, mic, notifications) on launch, native app only
+  useEffect(() => {
+    requestAppPermissions();
+  }, []);
   const [showPremiumModal, setShowPremiumModal] = useState(false);
   const [showPhoneStatusModal, setShowPhoneStatusModal] = useState(false);
   const [showAnniversaryModal, setShowAnniversaryModal] = useState(false);

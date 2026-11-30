@@ -81,6 +81,17 @@ function saveAccountToDB(account) {
   } catch (e) {}
 }
 
+// Each account keeps ONE partner code forever (same code after logout/login).
+// Generates and saves a code only if the account does not have one yet.
+function getStablePairCode(account) {
+  if (account.partnerCode) return account.partnerCode;
+  const code = 'LOVE-' + Math.floor(1000 + Math.random() * 9000);
+  const updated = { ...account, partnerCode: code };
+  saveAccountToDB(updated);
+  saveAccountToFirebase(updated);
+  return code;
+}
+
 export default function AuthScreen({ onLoginSuccess }) {
   // authMode: 'login' | 'signup' | 'login_otp' | 'forgot_password'
   const [authMode, setAuthMode] = useState('login');
@@ -93,7 +104,7 @@ export default function AuthScreen({ onLoginSuccess }) {
   const [showPassword, setShowPassword] = useState(false);
   const [name, setName] = useState('');
   const [avatar, setAvatar] = useState('🤴');
-  const [myPairCode] = useState(() => 'LOVE-' + Math.floor(1000 + Math.random() * 9000));
+  const [myPairCode, setMyPairCode] = useState(() => 'LOVE-' + Math.floor(1000 + Math.random() * 9000));
   const [partnerInputCode, setPartnerInputCode] = useState('');
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
@@ -202,6 +213,7 @@ export default function AuthScreen({ onLoginSuccess }) {
       }
 
       // Valid Credentials -> Direct Instant Sign In!
+      setMyPairCode(getStablePairCode(existingUser));
       setName(existingUser.name || 'Partner');
       setAvatar(existingUser.avatar || '🤴');
 
@@ -247,7 +259,9 @@ export default function AuthScreen({ onLoginSuccess }) {
         name: name.trim(),
         avatar,
         createdAt: Date.now(),
+        partnerCode: 'LOVE-' + Math.floor(1000 + Math.random() * 9000),
       };
+      setMyPairCode(newAccount.partnerCode);
       saveAccountToDB(newAccount);
       saveAccountToFirebase(newAccount);
       cloudSync.broadcastAccount(newAccount);
@@ -268,7 +282,7 @@ export default function AuthScreen({ onLoginSuccess }) {
   };
 
   // 2. Handle Login OTP Verification
-  const handleVerifyLoginOtp = (e) => {
+  const handleVerifyLoginOtp = async (e) => {
     e.preventDefault();
     setErrorMsg('');
 
@@ -282,6 +296,18 @@ export default function AuthScreen({ onLoginSuccess }) {
       setErrorMsg('❌ Invalid OTP code! Please check the code sent to your email.');
       soundManager.playKissPop();
       return;
+    }
+
+    // Use this account's saved partner code (same code every time it logs in)
+    const otpEmail = email.toLowerCase().trim();
+    let otpAccount = getAccountsDB()[otpEmail];
+    if (!otpAccount) {
+      try {
+        otpAccount = await fetchAccountFromFirebase(otpEmail);
+      } catch (err) {}
+    }
+    if (otpAccount) {
+      setMyPairCode(getStablePairCode(otpAccount));
     }
 
     // OTP Verified! Proceed to Step 2 (Pair with partner)

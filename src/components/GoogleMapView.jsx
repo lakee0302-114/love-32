@@ -384,7 +384,7 @@ export default function GoogleMapView({
   };
 
   return (
-    <div className="relative w-full h-[calc(100vh-65px)] overflow-hidden select-none bg-slate-100 dark:bg-slate-900">
+    <div className="relative w-full h-[100dvh] overflow-hidden select-none bg-slate-100 dark:bg-slate-900">
       
       {/* 1. Full-screen Google Maps Leaflet Container */}
       <div ref={mapContainerRef} className="absolute inset-0 z-0 w-full h-full" style={{ isolation: 'isolate', zIndex: 0 }} />
@@ -512,7 +512,7 @@ export default function GoogleMapView({
       {/* 6. Interactive Bottom Sheet / Drawer */}
       <div
         className={`absolute inset-x-0 z-30 bg-white/95 dark:bg-slate-950/95 backdrop-blur-2xl border-t border-slate-200/80 dark:border-slate-800 shadow-2xl rounded-t-3xl transition-all duration-300 flex flex-col pointer-events-auto ${
-          drawerExpanded ? 'bottom-[60px] h-[65dvh]' : 'bottom-[60px] h-20'
+          drawerExpanded ? 'bottom-[64px] h-[65dvh]' : 'bottom-[64px] h-20'
         }`}
       >
         {/* Drag Handle Bar */}

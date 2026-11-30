@@ -18,6 +18,7 @@ import ALStudyHub from './components/ALStudyHub';
 import LiveScreenShareModal from './components/LiveScreenShareModal';
 import RemoteControlModal from './components/RemoteControlModal';
 import { BellRing, Moon, BookOpen, VolumeX, Zap } from 'lucide-react';
+import { App as CapacitorApp } from '@capacitor/app';
 
 import {
   initialCoupleState,
@@ -52,6 +53,28 @@ export default function App() {
   const [activeScreenBomb, setActiveScreenBomb] = useState(null);
   const [quickToast, setQuickToast] = useState(null);
   const [roomCode, setRoomCode] = useState(() => session?.partnerCode || getSavedRoomCode());
+
+  // Android hardware back button: go back to Home tab first, and only minimize the app from Home
+  useEffect(() => {
+    let listener = null;
+    let cancelled = false;
+    CapacitorApp.addListener('backButton', () => {
+      if (activeTab !== 'home') {
+        setActiveTab('home');
+        return;
+      }
+      CapacitorApp.minimizeApp();
+    })
+      .then((l) => {
+        if (cancelled) l.remove();
+        else listener = l;
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+      if (listener) listener.remove();
+    };
+  }, [activeTab]);
 
   // Theme & Appearance Settings (5 Luxury Romantic Themes: midnight, sakura, cosmic, sunset, light)
   const [theme, setTheme] = useState(() => {

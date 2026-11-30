@@ -803,9 +803,8 @@ export default function App() {
 
     // 1. Monitor actual phone battery level and charging state
     const unsubBattery = monitorPhoneBattery(({ battery, isCharging }) => {
-      let nextState;
       setState((prev) => {
-        nextState = {
+        const nextState = {
           ...prev,
           [currentUserId]: {
             ...prev[currentUserId],
@@ -813,11 +812,10 @@ export default function App() {
             isCharging,
           },
         };
+        // Send to partner after the state update has been applied (updater may run later than this call)
+        queueMicrotask(() => broadcastSyncState(nextState));
         return nextState;
       });
-      if (nextState) {
-        broadcastSyncState(nextState);
-      }
     });
 
     // 2. Monitor live device GPS location and travel speed automatically

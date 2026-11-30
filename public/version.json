@@ -1,9 +1,11 @@
 {
-  "version": "1.0.8",
-  "build": 108,
-  "releaseDate": "2026-11-28T18:25:00Z",
-  "apkUrl": "https://github.com/lakee0302-114/love-32/releases/download/v1.0.8/Love32-Ultra.apk",
+  "version": "1.0.9",
+  "build": 109,
+  "releaseDate": "2026-11-30T00:00:00Z",
+  "apkUrl": "https://github.com/lakee0302-114/love-32/releases/download/v1.0.9/Love32-Ultra.apk",
   "features": [
+    "Android back button: returns to Home first, then minimizes the app instead of closing it",
+    "Auto-update prompt: detects newer web builds and offers a one-tap reload",
     "Instant Partner Code Pairing Engine with auto-normalization (supports LOVE-4634, love4634, 4634)",
     "Non-destructive Firebase room state merging (preserves both partners' profiles and live connection)",
     "Dual-mode Partner Code modal (view code or connect with partner's code directly)",
